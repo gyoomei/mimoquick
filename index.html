@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiMoQuick — Quick Notes & Reminders</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --font:'Outfit',system-ui,sans-serif;--font-display:'Space Grotesk',system-ui,sans-serif;--font-mono:'JetBrains Mono',monospace;
+  --bg:#08090a;--panel:#0f1012;--panel2:#16181c;--panel3:#1c1f24;
+  --text:#f0f0f5;--muted:#7a7a90;--acc:#22c55e;--acc2:#16a34a;--acc3:#15803d;
+  --good:#22c55e;--warn:#f59e0b;--bad:#ef4444;
+  --line:rgba(255,255,255,.06);--line2:rgba(255,255,255,.12);
+  --radius:12px;--radius-sm:8px;--radius-xs:6px;
+}
+[data-theme="light"]{
+  --bg:#f0fdf4;--panel:#ffffff;--panel2:#dcfce7;--panel3:#bbf7d0;
+  --text:#052e16;--muted:#166534;--acc:#16a34a;--acc2:#15803d;--acc3:#166534;
+  --line:rgba(0,0,0,.08);--line2:rgba(0,0,0,.15);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font)}
+body{display:flex;flex-direction:column}
+button{font-family:var(--font);cursor:pointer;border:none;background:none;color:var(--text);font-size:13px}
+input,textarea{font-family:var(--font);font-size:13px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:var(--radius-xs);padding:8px 12px;outline:none}
+input:focus,textarea:focus{border-color:var(--acc)}
+textarea{resize:vertical;min-height:50px}
+
+nav{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-shrink:0;z-index:10}
+.nav-logo{font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:-.03em;background:linear-gradient(135deg,#22c55e,#16a34a,#15803d);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-spacer{flex:1}
+.nav-btn{padding:6px 12px;border-radius:var(--radius-xs);background:var(--panel2);border:1px solid var(--line);transition:all .15s;font-size:12px;font-weight:500;white-space:nowrap}
+.nav-btn:hover{border-color:var(--acc);color:var(--acc)}
+.nav-btn.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+.icon-btn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-xs);background:var(--panel2);border:1px solid var(--line);font-size:15px;transition:all .15s}
+.icon-btn:hover{border-color:var(--acc)}
+.theme-toggle::before{content:'🌙'}
+[data-theme="light"] .theme-toggle::before{content:'☀️'}
+
+.main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;max-width:700px;margin:0 auto;width:100%}
+
+/* QUICK INPUT */
+.quick-input{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:8px}
+.quick-row{display:flex;gap:8px;align-items:center}
+.quick-row input{flex:1}
+.quick-row input[type="text"]{font-weight:500}
+.quick-row input[type="date"]{width:140px;font-family:var(--font-mono);font-size:11px}
+.quick-row input[type="text"]::placeholder{color:var(--muted)}
+.tag-input-wrap{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.tag-pill{padding:2px 8px;border-radius:12px;background:var(--panel3);border:1px solid var(--line);font-size:10px;display:flex;align-items:center;gap:4px}
+.tag-pill button{font-size:10px;width:14px;height:14px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.tag-pill button:hover{color:var(--bad)}
+.add-btn{width:36px;height:36px;border-radius:var(--radius-sm);background:var(--acc);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.add-btn:hover{opacity:.85}
+
+/* FILTERS */
+.filter-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.filter-pill{padding:4px 10px;border-radius:var(--radius-xs);background:var(--panel2);border:1px solid var(--line);font-size:11px;cursor:pointer;transition:all .15s}
+.filter-pill:hover{border-color:var(--acc)}
+.filter-pill.active{background:var(--acc);color:#fff;border-color:var(--acc)}
+.search-wrap{flex:1;min-width:150px}
+.search-wrap input{width:100%;padding:5px 10px;font-size:11px}
+
+/* NOTES LIST */
+.notes-list{display:flex;flex-direction:column;gap:8px}
+.note-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;transition:all .15s;position:relative}
+.note-card:hover{border-color:var(--line2)}
+.note-card.done{opacity:.5}
+.note-header{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.note-check{width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px}
+.note-check:hover{border-color:var(--acc)}
+.note-check.checked{background:var(--acc);border-color:var(--acc);color:#fff}
+.note-title{font-weight:600;font-size:13px;flex:1}
+.note-title.done{text-decoration:line-through;color:var(--muted)}
+.note-body{font-size:12px;color:var(--muted);margin-bottom:6px;line-height:1.5}
+.note-footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.note-tag{padding:1px 6px;border-radius:10px;background:var(--panel3);font-size:9px;color:var(--muted)}
+.note-due{font-family:var(--font-mono);font-size:10px;padding:2px 6px;border-radius:var(--radius-xs)}
+.note-due.overdue{background:rgba(239,68,68,.15);color:var(--bad)}
+.note-due.today{background:rgba(245,158,11,.15);color:var(--warn)}
+.note-due.upcoming{background:rgba(34,197,94,.1);color:var(--good)}
+.note-actions{display:flex;gap:3px;margin-left:auto}
+.note-actions button{width:22px;height:22px;font-size:10px;border-radius:4px;display:flex;align-items:center;justify-content:center}
+.note-actions button:hover{background:var(--panel3)}
+.empty{text-align:center;padding:30px;color:var(--muted);font-size:12px}
+
+.stats-bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.stat{padding:4px 10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-xs);font-family:var(--font-mono);font-size:10px}
+
+.status-bar{display:flex;align-items:center;gap:12px;padding:3px 16px;background:var(--panel);border-top:1px solid var(--line);font-family:var(--font-mono);font-size:10px;color:var(--muted);flex-shrink:0}
+.toast{position:fixed;bottom:50px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--panel3);color:var(--text);padding:8px 16px;border-radius:var(--radius);border:1px solid var(--line2);font-size:12px;z-index:999;opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:500px){
+  .quick-row{flex-wrap:wrap}
+  .quick-row input[type="date"]{width:100%}
+}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:3px}
+</style>
+</head>
+<body>
+<nav>
+  <span class="nav-logo">⚡ MiMoQuick</span>
+  <span style="font-size:12px;color:var(--muted)">Quick Notes & Reminders</span>
+  <span class="nav-spacer"></span>
+  <button class="nav-btn" onclick="clearDone()">🗑 Clear Done</button>
+  <button class="nav-btn" onclick="exportJSON()">📤 Export</button>
+  <button class="nav-btn" onclick="importJSON()">📥 Import</button>
+  <button class="icon-btn theme-toggle" onclick="toggleTheme()"></button>
+</nav>
+
+<div class="main">
+  <div class="quick-input">
+    <div class="quick-row">
+      <input type="text" id="noteTitle" placeholder="⚡ Quick note... (Enter to add)" onkeydown="if(event.key==='Enter')addNote()">
+      <input type="date" id="noteDue">
+      <button class="add-btn" onclick="addNote()">+</button>
+    </div>
+    <textarea id="noteBody" rows="2" placeholder="Details (optional)..."></textarea>
+    <div class="tag-input-wrap">
+      <input type="text" id="tagInput" placeholder="Add tag + Enter" style="width:120px;padding:4px 8px;font-size:11px" onkeydown="if(event.key==='Enter'){addTag();event.preventDefault()}">
+      <div id="tagPills"></div>
+    </div>
+  </div>
+
+  <div class="stats-bar" id="statsBar"></div>
+
+  <div class="filter-bar">
+    <span class="filter-pill active" data-filter="all" onclick="setFilter('all')">All</span>
+    <span class="filter-pill" data-filter="active" onclick="setFilter('active')">Active</span>
+    <span class="filter-pill" data-filter="done" onclick="setFilter('done')">Done</span>
+    <span class="filter-pill" data-filter="overdue" onclick="setFilter('overdue')">Overdue</span>
+    <span class="filter-pill" data-filter="today" onclick="setFilter('today')">Today</span>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="🔍 Search..." oninput="renderNotes()">
+    </div>
+  </div>
+
+  <div class="notes-list" id="notesList"></div>
+</div>
+
+<div class="status-bar">
+  <span id="statusCount">0 notes</span>
+  <span style="flex:1"></span>
+  <span>MiMoQuick v1.0 · localStorage · Zero API</span>
+</div>
+<input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(this.files[0])">
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let notes = [];
+let currentTags = [];
+let activeFilter = 'all';
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+function init() {
+  loadNotes();
+  renderNotes();
+  checkReminders();
+  setInterval(checkReminders, 60000);
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+}
+
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+function loadNotes() { try { notes = JSON.parse(localStorage.getItem('mimoquick-notes')) || []; } catch(e) { notes = []; } }
+function saveNotes() { localStorage.setItem('mimoquick-notes', JSON.stringify(notes)); }
+
+// ═══════════════════════════════════════
+// ADD NOTE
+// ═══════════════════════════════════════
+function addNote() {
+  const title = document.getElementById('noteTitle').value.trim();
+  if (!title) return;
+  const body = document.getElementById('noteBody').value.trim();
+  const due = document.getElementById('noteDue').value || null;
+
+  notes.unshift({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,5),
+    title, body, due, tags: [...currentTags],
+    done: false, createdAt: Date.now()
+  });
+
+  saveNotes();
+  document.getElementById('noteTitle').value = '';
+  document.getElementById('noteBody').value = '';
+  document.getElementById('noteDue').value = '';
+  currentTags = [];
+  renderTagPills();
+  renderNotes();
+  toast('Note added');
+}
+
+function addTag() {
+  const input = document.getElementById('tagInput');
+  const tag = input.value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'');
+  if (!tag || currentTags.includes(tag)) { input.value = ''; return; }
+  currentTags.push(tag);
+  input.value = '';
+  renderTagPills();
+}
+
+function renderTagPills() {
+  document.getElementById('tagPills').innerHTML = currentTags.map((t,i) =>
+    `<span class="tag-pill">#${t} <button onclick="currentTags.splice(${i},1);renderTagPills()">✕</button></span>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════
+function renderNotes() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const today = new Date().toISOString().slice(0,10);
+  let filtered = [...notes];
+
+  // Filter
+  if (activeFilter === 'active') filtered = filtered.filter(n => !n.done);
+  else if (activeFilter === 'done') filtered = filtered.filter(n => n.done);
+  else if (activeFilter === 'overdue') filtered = filtered.filter(n => !n.done && n.due && n.due < today);
+  else if (activeFilter === 'today') filtered = filtered.filter(n => !n.done && n.due === today);
+
+  // Search
+  if (search) filtered = filtered.filter(n =>
+    n.title.toLowerCase().includes(search) ||
+    (n.body||'').toLowerCase().includes(search) ||
+    (n.tags||[]).some(t => t.includes(search))
+  );
+
+  // Sort: not done first, then by due date, then by created
+  filtered.sort((a,b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (a.due && b.due) return a.due.localeCompare(b.due);
+    if (a.due) return -1;
+    if (b.due) return 1;
+    return b.createdAt - a.createdAt;
+  });
+
+  const list = document.getElementById('notesList');
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty">${search ? 'No notes match' : activeFilter === 'all' ? '⚡ Quick add: type and press Enter' : 'No notes in this filter'}</div>`;
+  } else {
+    list.innerHTML = filtered.map(n => {
+      const dueClass = n.done ? '' : n.due ? (n.due < today ? 'overdue' : n.due === today ? 'today' : 'upcoming') : '';
+      const dueLabel = n.due ? formatDate(n.due) : '';
+      return `<div class="note-card${n.done?' done':''}">
+        <div class="note-header">
+          <div class="note-check${n.done?' checked':''}" onclick="toggleDone('${n.id}')">${n.done?'✓':''}</div>
+          <span class="note-title${n.done?' done':''}">${esc(n.title)}</span>
+          <div class="note-actions">
+            <button onclick="editNote('${n.id}')" title="Edit">✏️</button>
+            <button onclick="deleteNote('${n.id}')" title="Delete">🗑️</button>
+          </div>
+        </div>
+        ${n.body ? `<div class="note-body">${esc(n.body)}</div>` : ''}
+        <div class="note-footer">
+          ${(n.tags||[]).map(t => `<span class="note-tag">#${t}</span>`).join('')}
+          ${n.due ? `<span class="note-due ${dueClass}">📅 ${dueLabel}</span>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Stats
+  const total = notes.length;
+  const done = notes.filter(n => n.done).length;
+  const overdue = notes.filter(n => !n.done && n.due && n.due < today).length;
+  const todayCount = notes.filter(n => !n.done && n.due === today).length;
+  document.getElementById('statsBar').innerHTML = [
+    ['Total', total], ['Active', total-done], ['Done', done], ['Today', todayCount], ['Overdue', overdue]
+  ].map(([l,v]) => `<div class="stat">${l}: ${v}</div>`).join('');
+
+  document.getElementById('statusCount').textContent = `${total} note${total!==1?'s':''}`;
+}
+
+// ═══════════════════════════════════════
+// ACTIONS
+// ═══════════════════════════════════════
+function toggleDone(id) {
+  const n = notes.find(x => x.id === id);
+  if (n) { n.done = !n.done; saveNotes(); renderNotes(); }
+}
+
+function deleteNote(id) {
+  notes = notes.filter(x => x.id !== id);
+  saveNotes(); renderNotes();
+  toast('Note deleted');
+}
+
+function editNote(id) {
+  const n = notes.find(x => x.id === id);
+  if (!n) return;
+  document.getElementById('noteTitle').value = n.title;
+  document.getElementById('noteBody').value = n.body || '';
+  document.getElementById('noteDue').value = n.due || '';
+  currentTags = [...(n.tags||[])];
+  renderTagPills();
+  notes = notes.filter(x => x.id !== id);
+  saveNotes(); renderNotes();
+  document.getElementById('noteTitle').focus();
+  toast('Editing — press Enter to save');
+}
+
+function clearDone() {
+  const count = notes.filter(n => n.done).length;
+  if (!count) return toast('No done notes');
+  notes = notes.filter(n => !n.done);
+  saveNotes(); renderNotes();
+  toast(`Cleared ${count} done notes`);
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-pill').forEach(el => el.classList.toggle('active', el.dataset.filter === f));
+  renderNotes();
+}
+
+// ═══════════════════════════════════════
+// REMINDERS
+// ═══════════════════════════════════════
+function checkReminders() {
+  const today = new Date().toISOString().slice(0,10);
+  notes.forEach(n => {
+    if (n.done || !n.due || n.reminded) return;
+    if (n.due === today || n.due < today) {
+      n.reminded = true;
+      saveNotes();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('⚡ MiMoQuick', {body: `${n.title}${n.due < today ? ' (overdue!)' : ' (due today!)'}`});
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+// EXPORT/IMPORT
+// ═══════════════════════════════════════
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(notes, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mimoquick-notes.json';
+  a.click();
+  toast('Exported');
+}
+
+function importJSON() { document.getElementById('importFile').click(); }
+function handleImport(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (Array.isArray(data)) { notes = data; saveNotes(); renderNotes(); toast(`Imported ${data.length} notes`); }
+    } catch(err) { toast('Invalid JSON'); }
+  };
+  reader.readAsText(file);
+}
+
+// ═══════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function formatDate(d) {
+  const today = new Date().toISOString().slice(0,10);
+  const tomorrow = new Date(Date.now()+86400000).toISOString().slice(0,10);
+  if (d === today) return 'Today';
+  if (d === tomorrow) return 'Tomorrow';
+  return new Date(d+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+}
+function toggleTheme() {
+  const h = document.documentElement;
+  h.dataset.theme = h.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('mimo-theme', h.dataset.theme);
+}
+const t = localStorage.getItem('mimo-theme');
+if (t) document.documentElement.dataset.theme = t;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1500);
+}
+
+init();
+</script>
+</body>
+</html>
